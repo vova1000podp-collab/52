@@ -37,6 +37,7 @@ Mom needs to:
 3. Confirm
 
 This creates `session.txt` — the "key" to the account. **KEEP IT SECRET.**
+The script writes it with owner-only permissions (`0600`).
 
 ### Step 5: Run the guard bot
 
@@ -58,6 +59,8 @@ On first run, it will ask you to confirm which session is mom's (for the whiteli
 
 Send these commands from your Telegram account (must be in ADMIN_USER_IDS):
 
+Commands are accepted only in a private chat with mom's account, not in groups.
+
 | Command | Description |
 |---|---|
 | `!tg-guard: status` | Bot status, uptime, kick count |
@@ -66,8 +69,8 @@ Send these commands from your Telegram account (must be in ADMIN_USER_IDS):
 | `!tg-guard: whitelist add <hash>` | Add session to whitelist |
 | `!tg-guard: whitelist rm <hash>` | Remove session from whitelist |
 | `!tg-guard: qr <url>` | Emergency QR recovery (see below) |
-| `!tg-guard: backup` | Send session.txt + whitelist.json to your DM |
-| `!tg-guard: alert-off [hours]` | Silence alerts for N hours (default 1) |
+| `!tg-guard: backup` | Disabled unless `ALLOW_BACKUP_COMMAND=true` |
+| `!tg-guard: alert-off [hours]` | Silence alerts for N hours, max 24 (default 1) |
 
 ## Emergency QR Recovery
 
@@ -81,6 +84,20 @@ If mom gets kicked out of her account:
 6. Mom is logged in **without needing the 2FA password**
 
 ⚠️ QR tokens expire in ~30 seconds — act fast!
+
+This command is disabled by default. For a one-time emergency recovery, set
+`ALLOW_QR_RECOVERY=true` in `.env`, restart the bot, recover the device, then
+set it back to `false`.
+
+## Security Notes
+
+- Keep `.env`, `session.txt`, `whitelist.json`, and generated QR images out of git.
+- Do not send `session.txt` in normal chats. If you must back it up, store it
+  in a password manager or encrypted vault.
+- Keep `ALLOW_BACKUP_COMMAND=false` unless you need a one-time emergency backup.
+- Keep `ALLOW_QR_RECOVERY=false` except during a real recovery.
+- Use a Telegram 2FA cloud password that is unique and saved in a password manager.
+- Review active Telegram sessions manually after setup: Settings → Devices.
 
 ## Hosting (24/7)
 

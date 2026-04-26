@@ -1,6 +1,7 @@
 .env
 session.txt
 whitelist.json
+qr_for_mom*.png
 logs/
 __pycache__/
 *.pyc

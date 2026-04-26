@@ -33,6 +33,9 @@ logger = logging.getLogger("tg-guard.admin")
 def register_admin_handlers(client):
     @client.on(events.NewMessage(incoming=True))
     async def _on_admin_command(event):
+        if not event.is_private:
+            return
+
         # Filter by sender id manually (avoids entity resolution issues)
         if event.sender_id not in config.ADMIN_USER_IDS:
             return
@@ -96,7 +99,8 @@ async def _cmd_status(client, event):
         f"  Время работы: {uptime // 3600}ч {uptime % 3600 // 60}м\n"
         f"  Выгнано всего: {kc}\n"
         f"  Размер белого списка: {len(whitelist)}\n"
-        f"  Админы: {config.ADMIN_USER_IDS}"
+        f"  Админы: {config.ADMIN_USER_IDS}\n"
+        f"  Уведомления: {_alerts_status()}"
     )
     await event.respond(msg)
 
@@ -173,6 +177,14 @@ async def _cmd_qr(client, event, args):
     """Emergency QR recovery — delegates to recovery module."""
     from modules.recovery import accept_qr_token
 
+    if not config.ALLOW_QR_RECOVERY:
+        await event.respond(
+            "QR recovery отключён по умолчанию.\n"
+            "Для разового восстановления поставьте ALLOW_QR_RECOVERY=true "
+            "в .env и перезапустите бота."
+        )
+        return
+
     if not args:
         await event.respond(
             "Использование: qr <url>\n"
@@ -187,6 +199,15 @@ async def _cmd_qr(client, event, args):
 
 async def _cmd_backup(client, event):
     """Send session.txt and whitelist.json to admin for backup."""
+    if not config.ALLOW_BACKUP_COMMAND:
+        await event.respond(
+            "Команда backup отключена по умолчанию, чтобы не пересылать "
+            "session.txt через Telegram.\n"
+            "Если нужен разовый бэкап, поставьте ALLOW_BACKUP_COMMAND=true "
+            "в .env и перезапустите бота."
+        )
+        return
+
     files_to_send = []
     if os.path.exists(config.SESSION_FILE):
         files_to_send.append(config.SESSION_FILE)
@@ -216,8 +237,17 @@ async def _cmd_alert_off(client, event, args):
         hours = float(args) if args else 1.0
     except ValueError:
         hours = 1.0
+    if hours <= 0 or hours > 24:
+        await event.respond("Укажите время от 0 до 24 часов.")
+        return
 
-    # We'll implement this via a simple flag in watchdog
-    from modules import watchdog
-    watchdog._alerts_silenced_until = time.time() + hours * 3600
+    config.ALERTS_SILENCED_UNTIL = time.time() + hours * 3600
     await event.respond(f"🔇 Уведомления отключены на {hours}ч")
+
+
+def _alerts_status() -> str:
+    now = time.time()
+    if now >= config.ALERTS_SILENCED_UNTIL:
+        return "включены"
+    remaining = int(config.ALERTS_SILENCED_UNTIL - now)
+    return f"отключены ещё на {remaining // 3600}ч {remaining % 3600 // 60}м"

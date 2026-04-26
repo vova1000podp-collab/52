@@ -11,6 +11,16 @@ ADMIN_USER_IDS = [
     if x.strip().isdigit()
 ]
 COMMAND_PREFIX = os.getenv("COMMAND_PREFIX", "!tg-guard:")
+ALLOW_BACKUP_COMMAND = os.getenv("ALLOW_BACKUP_COMMAND", "").lower() in (
+    "1",
+    "true",
+    "yes",
+)
+ALLOW_QR_RECOVERY = os.getenv("ALLOW_QR_RECOVERY", "").lower() in (
+    "1",
+    "true",
+    "yes",
+)
 
 SESSION_FILE = os.path.join(os.path.dirname(__file__), "session.txt")
 WHITELIST_FILE = os.path.join(os.path.dirname(__file__), "whitelist.json")
@@ -27,3 +37,4 @@ DEVICE_CAMOUFLAGE = {
 POLL_INTERVAL = 0.2
 HEARTBEAT_INTERVAL = 600
 SESSION_AGE_THRESHOLD = 86400  # 24 hours in seconds
+ALERTS_SILENCED_UNTIL = 0.0

@@ -32,6 +32,10 @@ async def main():
         print("ERROR: Set API_ID and API_HASH in .env first!")
         sys.exit(1)
 
+    if not config.ADMIN_USER_IDS:
+        print("ERROR: Set at least one ADMIN_USER_IDS value in .env first!")
+        sys.exit(1)
+
     if not os.path.exists(config.SESSION_FILE):
         print("ERROR: session.txt not found!")
         print("Run qr_login.py first to create a session.")
