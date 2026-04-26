@@ -1,0 +1,6 @@
+.env
+session.txt
+whitelist.json
+logs/
+__pycache__/
+*.pyc
