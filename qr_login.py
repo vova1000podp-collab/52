@@ -78,7 +78,7 @@ async def main():
 
     qr = await client.qr_login()
 
-    qr_png_path = os.path.join(os.path.dirname(__file__), "qr_for_mom.png")
+    qr_png_path = os.path.join(os.path.dirname(__file__), "qr_for_mom.current.png")
 
     def _show_qr(url: str, attempt: int):
         qr_img = qrcode.QRCode(box_size=10, border=4)
@@ -89,6 +89,7 @@ async def main():
         try:
             img = qr_img.make_image(fill_color="black", back_color="white")
             img.save(qr_png_path)
+            os.chmod(qr_png_path, 0o600)
         except Exception as e:
             print(f"(could not save PNG: {e})")
 
@@ -146,8 +147,10 @@ async def main():
 
     # Successfully logged in
     string_session = client.session.save()
-    with open(config.SESSION_FILE, "w", encoding="utf-8") as f:
+    fd = os.open(config.SESSION_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(string_session)
+    os.chmod(config.SESSION_FILE, 0o600)
 
     print()
     print("=" * 60)

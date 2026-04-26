@@ -52,8 +52,10 @@ def _load_whitelist():
 
 
 def _save_whitelist():
-    with open(config.WHITELIST_FILE, "w", encoding="utf-8") as f:
+    fd = os.open(config.WHITELIST_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump({"hashes": list(whitelist)}, f, indent=2)
+    os.chmod(config.WHITELIST_FILE, 0o600)
 
 
 async def init_whitelist(client):
@@ -161,6 +163,7 @@ async def kick_unauthorized(client) -> int:
         return 0
 
     now = time.time()
+    alerts_silenced = now < config.ALERTS_SILENCED_UNTIL
     current_hashes = {a.hash for a in auths.authorizations}
     # Clean up cooldown dict — remove hashes that are no longer active
     for h in list(_manual_alert_cooldown.keys()):
@@ -180,9 +183,10 @@ async def kick_unauthorized(client) -> int:
                 kicked_count += 1
                 kicked_this_round += 1
                 _manual_alert_cooldown.pop(a.hash, None)
-                await notifier.alert_intruder_kicked(client, a)
+                if not alerts_silenced:
+                    await notifier.alert_intruder_kicked(client, a)
             except FreshResetAuthorisationForbiddenError:
-                if _should_alert_manual(a.hash, now):
+                if not alerts_silenced and _should_alert_manual(a.hash, now):
                     await notifier.alert_intruder_detected_manual(client, a)
             except FloodWaitError as e:
                 logger.warning(f"FloodWait on kick: {e.seconds}s")
@@ -190,7 +194,7 @@ async def kick_unauthorized(client) -> int:
             except Exception as e:
                 logger.error(f"Error kicking session {a.hash}: {e}")
         else:
-            if _should_alert_manual(a.hash, now):
+            if not alerts_silenced and _should_alert_manual(a.hash, now):
                 await notifier.alert_intruder_detected_manual(client, a)
 
     return kicked_this_round

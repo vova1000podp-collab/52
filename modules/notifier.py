@@ -15,6 +15,7 @@ logger = logging.getLogger("tg-guard.notifier")
 
 def _ensure_logs_dir():
     os.makedirs(config.LOGS_DIR, exist_ok=True)
+    os.chmod(config.LOGS_DIR, 0o700)
 
 
 def setup_logging():
@@ -37,6 +38,8 @@ def setup_logging():
         logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
     )
     admin_logger.addHandler(admin_handler)
+    os.chmod(log_file, 0o600)
+    os.chmod(admin_log_file, 0o600)
 
 
 def format_auth_info(auth: Authorization) -> str:
